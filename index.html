@@ -37,6 +37,11 @@
             <label class="f">Date received<input id="tDate" type="date" required></label>
             <label class="f">Total units<input id="tUnits" type="number" min="1" step="1" inputmode="numeric" required></label>
           </div>
+          <div class="row">
+            <label class="f">Truck arrives<input id="tArr" type="time"></label>
+            <label class="f">Deadline (night crew done)<input id="tDl" type="time"></label>
+          </div>
+          <p class="sub" style="margin:0">Only time worked after the truck arrives counts toward UPH.</p>
         </div>
         <div class="panel">
           <div><h2>Labor by step</h2><p class="sub">Pick each person from your crew for every step they worked, with the time they spent on that step. If someone moved between steps, use Continue in… to add them to the next step.</p></div>
@@ -78,10 +83,14 @@
   <section id="v-plan" data-v hidden>
     <div class="two">
       <form class="panel" id="planForm" autocomplete="off">
-        <div><h2>Plan a truck</h2><p class="sub">Enter the manifest units and the crew you plan to schedule. The app checks whether that schedule can finish the truck at the UPH you plan for.</p></div>
+        <div><h2>Plan a truck</h2><p class="sub">Enter the manifest units, when the truck arrives, the deadline, and the crew on the schedule. The app checks whether that crew can finish the truck the same day at the UPH you plan for, and how many people the window needs.</p></div>
         <div class="row">
           <label class="f">Manifest units<input id="pUnits" type="number" min="1" step="1" inputmode="numeric" placeholder="e.g. 2600"></label>
           <label class="f">UPH plan (standard is 90)<input id="pUph" type="number" min="1" step="0.1" inputmode="decimal" value="90"></label>
+        </div>
+        <div class="row">
+          <label class="f">Truck arrives<input id="pArr" type="time"></label>
+          <label class="f">Deadline (night crew done)<input id="pDl" type="time"></label>
         </div>
         <div class="row">
           <label class="f">Full-time employees<input id="pFt" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
@@ -133,7 +142,7 @@
 
       <h3>2. Enter a received truck</h3>
       <ol>
-        <li>Open <a href="#entry">Enter truck</a> and fill in <b>Manifest #</b>, <b>Date received</b> and <b>Total units</b> from the manifest.</li>
+        <li>Open <a href="#entry">Enter truck</a> and fill in <b>Manifest #</b>, <b>Date received</b> and <b>Total units</b> from the manifest, plus <b>Truck arrives</b> and <b>Deadline</b> (when the night crew is done). Time anyone worked before the truck arrived is left out of UPH, and the analysis shows whether the truck finished by the deadline.</li>
         <li>Under <b>Labor by step</b>, add the time each person spent on each step:
           <ul>
             <li><b>Add person:</b> pick a name, then enter the start and end time. Full-time or part-time fills in from the Crew tab.</li>
@@ -162,7 +171,7 @@
       <p><b>UPH by truck</b> shows one point per truck, oldest to newest, green at or above 90 and red below. The <b>Trucks</b> list shows each manifest's units, labor hours by step and UPH.</p>
 
       <h3>6. Plan a truck</h3>
-      <p>Before a truck, open <a href="#plan">Plan</a>. Enter the manifest units, the UPH plan (standard 90), the full-time and part-time crew with hours each, and hours on picks and other tasks. <b>Will the truck get done?</b> answers yes or no, shows units per person, and suggests how to close any gap.</p>
+      <p>Before a truck, open <a href="#plan">Plan</a>. Enter the manifest units, the UPH plan (standard 90), when the truck arrives and the deadline (when the night crew is done), the full-time and part-time crew with hours each, and hours on picks and other tasks. The app shows how many people the window needs to finish the truck the same day, and only counts hours that fall inside the window. <b>Will the truck get done?</b> answers yes or no, shows units per person, and suggests how to close any gap.</p>
 
       <h3>How the numbers work</h3>
       <ul>
