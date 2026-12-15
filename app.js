@@ -1,5 +1,4 @@
 const STEPS=[
-  {key:'unload',team:'rcv',name:'Unload pallets from truck',code:'RCV-UNL',noUph:true,note:'Shown for reference. Not counted in UPH.',rates:[['units','units']]},
   {key:'breakdown',team:'oms',name:'Break down pallets',code:'OMS-BRK',note:'Separate OMS orders, validation items, department totes and large units',rates:[['units','units']]},
   {key:'validate',team:'man',name:'Validate manifest items (Zebra scan)',code:'MAN-VAL',rates:[['units','units']]},
   {key:'downstock',team:'dept',name:'Downstock totes and pallets',code:'DPT-DWN',rates:[['units','units']]},
@@ -18,6 +17,7 @@ const num=n=>Math.round(n).toLocaleString();
 const hrs1=h=>(Math.round(h*10)/10).toFixed(1);
 const uphFmt=u=>u==null||!isFinite(u)?'—':u>=100?num(u):(Math.round(u*10)/10).toFixed(1);
 const good=u=>u>=S.goal;
+const effPct=u=>u==null||!isFinite(u)?'—':Math.round(u/S.goal*100)+'%';
 function uphPill(u){if(u==null||!isFinite(u))return '<span class="pill p-none">—</span>';return `<span class="pill ${good(u)?'p-good':'p-bad'}">${uphFmt(u)} UPH</span>`}
 function teamChip(st){return `<span class="chip t-${st.team}"><span class="code">${st.code}</span></span>`}
 function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,3200)}
@@ -38,7 +38,7 @@ const rowHrs=r=>rowCalc(r).hrs;
 function normTimes(rows){let iv=rows.map(r=>{const[hh,mm]=r.start.split(':').map(Number);return{r,s:hh*60+mm,min:minsBetween(r.start,r.end)}});
   if(iv.some(x=>x.s>=720)&&iv.some(x=>x.s<360))iv.forEach(x=>{if(x.s<360)x.s+=1440});iv.forEach(x=>x.e=x.s+x.min);return iv}
 function people(m){m=eff(m);
-  const iv=normTimes((m.labor||[]).filter(r=>nm(r)&&r.start&&r.end)),by={};
+  const iv=normTimes((m.labor||[]).filter(r=>nm(r)&&r.start&&r.end&&SBY[r.stage])),by={};
   iv.forEach(x=>{const k=normName(x.r.name);(by[k]=by[k]||{name:nm(x.r),types:new Set(),iv:[]});by[k].types.add(x.r.type==='pt'?'pt':'ft');by[k].iv.push(x)});
   return Object.values(by).map(p=>{const type=p.types.size>1?'mixed':[...p.types][0],min=p.iv.reduce((a,x)=>a+x.min,0);
     const ded=type==='ft'&&min>LUNCH.ftOver?LUNCH.ft:type==='pt'&&min>LUNCH.ptOver?LUNCH.pt:0;
@@ -183,7 +183,7 @@ function updateResult(){
   const ck=personCheck(m,formRows()),cb=$('#crewCheck');cb.hidden=!ck;if(ck){cb.textContent=ck.msg;cb.className='banner '+(ck.block?'bad':'ok')}
   $('#peopleTable').innerHTML=peopleTable(ps);
   const u=st.uph;$('#rUph').textContent=uphFmt(u);$('#rUph').className='uph-big'+(u==null?'':good(u)?' uph-good':' uph-bad');
-  $('#rUphNote').textContent=u==null?'Enter total units and at least one person.':(good(u)?`At or above the goal of ${uphFmt(S.goal)}`:`Below the goal of ${uphFmt(S.goal)}`);
+  $('#rUphNote').textContent=u==null?'Enter total units and at least one person.':(good(u)?`At or above the goal of ${uphFmt(S.goal)}`:`Below the goal of ${uphFmt(S.goal)}`)+` · Efficiency ${effPct(u)} of standard`;
   {const pre=preArrival(m);$('#rCalc').innerHTML=st.total>0?`${num(m.units)} units ÷ <b>${hrs1(st.total)} downstocking labor hrs</b> = <b>${uphFmt(u)} UPH</b>${st.ded>0?`<br>${hrs1(st.ded)} hrs of unpaid lunches taken out`:''}${pre>0?`<br>${hrs1(pre)} hrs before the truck arrived (${clock(tmin(m.arrival))}) not counted`:''}`:''}
   $('#rSteps').innerHTML=st.all>0?stepTable(STEPS.map(s=>({s,h:st.by[s.key],tot:m})),st.total,`<tr><td><b>Downstocking labor (UPH)</b></td><td class="n"><b>${hrs1(st.total)}</b></td><td class="n">100%</td><td class="vol"><b>${uphFmt(st.uph)} UPH</b></td></tr>`):'';
   renderAnalysis(m,st);
@@ -204,6 +204,7 @@ function renderAnalysis(m,st){
   const box=$('#rAnalysis');if(!box)return;
   if(!S.analyze||!(st.uph>0)){box.hidden=true;box.innerHTML='';return}
   const g=S.goal,uph=st.uph,need=m.units/g,diff=st.total-need,pts=[];
+  pts.push(`<li><b>Efficiency: ${effPct(uph)} of standard</b> (${uphFmt(uph)} ÷ ${uphFmt(g)} UPH). Standard hours ${hrs1(need)} ÷ actual hours ${hrs1(st.total)} gives the same.</li>`);
   pts.push(uph>=g?`<li><b>At or above standard.</b> ${uphFmt(uph)} UPH is ${uphFmt(uph-g)} above ${uphFmt(g)}. The truck used ${hrs1(st.total)} labor hrs; ${uphFmt(g)} UPH allows up to ${hrs1(need)}.</li>`
     :`<li><b>Below standard by ${uphFmt(g-uph)} UPH.</b> ${num(m.units)} units at ${uphFmt(g)} UPH needs ${hrs1(need)} labor hrs or fewer. This truck used ${hrs1(st.total)}, so it was <b>${hrs1(diff)} hrs over</b>.</li>`);
   const steps=STEPS.filter(s=>!s.noUph&&st.by[s.key]>0).sort((x,y)=>st.by[y.key]-st.by[x.key]);
@@ -221,10 +222,6 @@ function renderAnalysis(m,st){
     const hasL=win>LUNCH.ftOver,net=(hasL?win-LUNCH.ft:win)/60,heads=Math.ceil(need/net-1e-9),used=people(m).filter(p=>p.steps.some(k=>!SBY[k].noUph)).length;
     pts.push(`<li><b>Crew for the window:</b> at ${uphFmt(g)} UPH, ${num(m.units)} units needed about <b>${heads} ${heads>1?'people':'person'}</b> working the full ${hrs1(win/60)} hr window. This truck used ${used}.</li>`)}
   if(st.ded>0)pts.push(`<li><b>Lunches:</b> ${hrs1(st.ded)} hrs of unpaid full-time lunches were taken out.</li>`);
-  const others=manifests().filter(x=>x.id!==S.editId&&!(S.sample&&x.ref===m.ref)).map(x=>({m:x,st:stats(x)})).filter(x=>x.st.uph>0);
-  if(others.length){const u=others.reduce((s,x)=>s+(x.m.units||0),0),h=others.reduce((s,x)=>s+x.st.total,0),avg=u/h,best=others.reduce((a,x)=>x.st.uph>a.st.uph?x:a);
-    const rank=others.filter(x=>x.st.uph>uph).length+1;
-    pts.push(`<li><b>Compared with your other ${others.length} truck${others.length>1?'s':''}:</b> their UPH is ${uphFmt(avg)} overall; this truck is ${uph>=avg?`${uphFmt(uph-avg)} higher`:`${uphFmt(avg-uph)} lower`} and ranks <b>#${rank} of ${others.length+1}</b>. Best so far: ${esc(best.m.ref)} at ${uphFmt(best.st.uph)} UPH.</li>`)}
   box.hidden=false;
   box.innerHTML=`<div class="ahead"><h3>Truck analysis</h3><span class="sub">${esc(m.ref||'This truck')}${m.date?' · '+fmtDate(m.date):''}</span></div><ul>${pts.join('')}</ul>`;
 }
@@ -259,7 +256,7 @@ function inRange(){return manifests()}
 function renderDashboard(){
   const rec=inRange().map(m=>({m,st:stats(m)})).sort((a,b)=>(b.m.date||'').localeCompare(a.m.date||'')||(b.m.createdAt||0)-(a.m.createdAt||0));
   renderChart(rec);
-  $('#truckTable').innerHTML=rec.length?`<table><thead><tr><th>Manifest #</th><th>Received</th><th class="n">Units</th>${STEPS.map(s=>`<th class="n">${esc(s.code)}</th>`).join('')}<th class="n">UPH labor hrs</th><th class="n">UPH</th></tr></thead><tbody>${rec.map(({m,st})=>`<tr><td><b>${esc(m.ref)}</b></td><td style="white-space:nowrap">${m.date?fmtDate(m.date):'—'}</td><td class="n">${m.units?num(m.units):'—'}</td>${STEPS.map(s=>`<td class="n">${hrs1(st.by[s.key])}</td>`).join('')}<td class="n"><b>${hrs1(st.total)}</b></td><td class="n">${uphPill(st.uph)}</td></tr>`).join('')}</tbody></table>`:emptyDash();
+  $('#truckTable').innerHTML=rec.length?`<table><thead><tr><th>Manifest #</th><th>Received</th><th class="n">Units</th>${STEPS.map(s=>`<th class="n">${esc(s.code)}</th>`).join('')}<th class="n">UPH labor hrs</th><th class="n">UPH</th><th class="n">Efficiency</th></tr></thead><tbody>${rec.map(({m,st})=>`<tr><td><b>${esc(m.ref)}</b></td><td style="white-space:nowrap">${m.date?fmtDate(m.date):'—'}</td><td class="n">${m.units?num(m.units):'—'}</td>${STEPS.map(s=>`<td class="n">${hrs1(st.by[s.key])}</td>`).join('')}<td class="n"><b>${hrs1(st.total)}</b></td><td class="n">${uphPill(st.uph)}</td><td class="n">${effPct(st.uph)}</td></tr>`).join('')}</tbody></table>`:emptyDash();
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.open){const m=manifests().find(x=>x.id===b.dataset.open);if(m)loadForm(m)}});
@@ -301,7 +298,6 @@ const SAMPLE=(()=>{
   for(let d=20;d>=1;d--){if(r()<.25)continue;const k=ri(1,2);for(let j=0;j<k;j++){const base=360+j*240,P=[...POOL].sort(()=>r()-.5),L=[];
     const add=(stage,i,type,s,e)=>L.push({stage,name:P[i],type,start:tm(s),end:tm(e),minutes:e-s});
     const u=base+ri(45,75),b=u+ri(150,210);
-    add('unload',0,'ft',base,u);add('unload',1,'ft',base,u);
     add('breakdown',0,'ft',u,b);add('breakdown',1,'ft',u,b);add('breakdown',2,'pt',u,u+ri(100,150));
     add('validate',3,'ft',u+30,u+30+ri(120,180));
     add('downstock',0,'ft',b,b+ri(120,180));add('downstock',1,'ft',b,b+ri(120,180));

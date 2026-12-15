@@ -72,7 +72,7 @@
   <section id="v-dashboard" data-v hidden>
     <div style="display:flex;flex-direction:column;gap:20px">
       <div class="head">
-        <div><h2>Productivity</h2><p class="sub">UPH = manifest units ÷ downstocking labor hours: OMS orders (break down pallets), manifest validation, and downstock totes and pallets. Unloading is shown but not counted.</p></div>
+        <div><h2>Productivity</h2><p class="sub">UPH = manifest units ÷ downstocking labor hours: OMS orders (break down pallets), manifest validation, and downstock totes and pallets.</p></div>
       </div>
       <div class="panel chart"><div class="head"><h3 id="chartTitle">UPH by truck</h3><span class="sub" id="chartNote"></span></div><div id="chart"></div></div>
       <div class="panel"><div class="head"><h3>Trucks</h3><span class="sub">Labor hours by step. Saved trucks are locked.</span></div><div class="tbl" id="truckTable"></div></div>
@@ -163,12 +163,12 @@
 
       <h3>4. Save and read the analysis</h3>
       <ol>
-        <li>Click <b>Save truck</b>. The truck is saved and locked, and the <b>Truck analysis</b> appears: UPH against the 90 standard, the step that took the most time, staffing (peak crew and gaps), lunches, and how it compares with your other trucks.</li>
+        <li>Click <b>Save truck</b>. The truck is saved and locked, and the <b>Truck analysis</b> appears: UPH against the 90 standard, efficiency (% of standard), the step that took the most time, staffing (peak crew and gaps), arrival and deadline, and lunches.</li>
         <li>Click <b>New truck</b> to enter the next one.</li>
       </ol>
 
       <h3>5. Dashboard</h3>
-      <p><b>UPH by truck</b> shows one point per truck, oldest to newest, green at or above 90 and red below. The <b>Trucks</b> list shows each manifest's units, labor hours by step and UPH.</p>
+      <p><b>UPH by truck</b> shows one point per truck, oldest to newest, green at or above 90 and red below. The <b>Trucks</b> list shows each manifest's units, labor hours by step, UPH and efficiency.</p>
 
       <h3>6. Plan a truck</h3>
       <p>Before a truck, open <a href="#plan">Plan</a>. Enter the manifest units, the UPH plan (standard 90), when the truck arrives and the deadline (when the night crew is done), the full-time and part-time crew with hours each, and hours on picks and other tasks. The app shows how many people the window needs to finish the truck the same day, and only counts hours that fall inside the window. <b>Will the truck get done?</b> answers yes or no, shows units per person, and suggests how to close any gap.</p>
@@ -176,7 +176,8 @@
       <h3>How the numbers work</h3>
       <ul>
         <li><b>UPH</b> = manifest total units ÷ downstocking labor hours.</li>
-        <li><b>Downstocking labor</b> = break down pallets + validate manifest items + downstock totes and pallets. Unloading is shown but not counted.</li>
+        <li><b>Efficiency</b> = UPH ÷ the UPH goal (90). 100% is right at standard; under 100% is slower than standard.</li>
+        <li><b>Downstocking labor</b> = break down pallets + validate manifest items + downstock totes and pallets.</li>
         <li><b>Labor hours</b> = each person's time on each step, added up.</li>
         <li><b>Lunch:</b> a 40 min unpaid lunch comes out for each full-time employee whose truck hours total more than 5. Part-time 15 min breaks are paid and stay in.</li>
         <li><b>Goal:</b> 90 UPH by default, set on the <a href="#goals">Goal</a> tab.</li>
@@ -194,7 +195,7 @@
         <button class="primary" type="submit" id="saveGoal">Save goal</button>
       </div>
       <div class="tbl"><table><thead><tr><th>Measure</th><th>How it's calculated</th></tr></thead><tbody>
-        <tr><td><b>UPH</b></td><td>Manifest total units ÷ downstocking labor hours. Downstocking covers OMS orders (break down pallets), manifest validation, and downstock totes and pallets. Unloading is not counted.</td></tr>
+        <tr><td><b>UPH</b></td><td>Manifest total units ÷ downstocking labor hours. Downstocking covers OMS orders (break down pallets), manifest validation, and downstock totes and pallets.</td></tr>
         <tr><td><b>Labor hours</b></td><td>Employees × (end time − start time), added up for every row, minus unpaid full-time lunches.</td></tr>
         <tr><td><b>Lunches</b></td><td>Full-time: 40 min unpaid lunch taken out when their total hours across all steps are over 5. It comes out of the steps they worked, by their hours in each. Part-time 15 min breaks are paid, so nothing is taken out.</td></tr>
         <tr><td><b>Double counting check</b></td><td>Each person is entered by first name. If the same person is in two steps at the same time, the app shows who and when, and won't save.</td></tr>
