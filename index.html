@@ -33,7 +33,7 @@
         <div class="panel">
           <div class="head"><div><h2 id="formTitle">Enter a received truck</h2><p class="sub">Use the totals from the manifest. Total units is the output for UPH.</p></div></div>
           <div class="row">
-            <label class="f">Manifest #<input id="tRef" required maxlength="40" placeholder="Manifest number"></label>
+            <label class="f">Manifest # (6 digits)<input id="tRef" required maxlength="6" pattern="\d{6}" inputmode="numeric" title="6 digits, like 000013" placeholder="e.g. 000013"></label>
             <label class="f">Date received<input id="tDate" type="date" required></label>
             <label class="f">Total units<input id="tUnits" type="number" min="1" step="1" inputmode="numeric" required></label>
           </div>
@@ -143,7 +143,7 @@
 
       <h3>2. Enter a received truck</h3>
       <ol>
-        <li>Open <a href="#entry">Enter truck</a> and fill in <b>Manifest #</b>, <b>Date received</b> and <b>Total units</b> from the manifest, plus <b>Truck arrives</b>, <b>Deadline</b> (when the night crew is done) and <b>Truck completed</b>. Time worked before the truck arrived or after it was completed is left out of UPH, and the analysis shows whether the truck finished by the deadline.</li>
+        <li>Open <a href="#entry">Enter truck</a> and fill in <b>Manifest #</b> (6 digits, like 000013), <b>Date received</b> and <b>Total units</b> from the manifest, plus <b>Truck arrives</b>, <b>Deadline</b> (when the night crew is done) and <b>Truck completed</b>. Time worked before the truck arrived or after it was completed is left out of UPH, and the analysis shows whether the truck finished by the deadline.</li>
         <li>Under <b>Labor by step</b>, add the time each person spent on each step:
           <ul>
             <li><b>Add person:</b> pick a name, then enter the start and end time. Full-time or part-time fills in from the Crew tab.</li>
