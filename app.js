@@ -244,7 +244,7 @@ function loadForm(m){S.analyze=true;S.editId=S.sample?null:m.id;$('#tRef').value
 $('#clearForm').addEventListener('click',()=>{const wasEditing=!!S.editId;resetForm();scrollTo(0,0);const r=$('#tRef');if(r)r.focus();toast(wasEditing?'Ready for the next truck. The saved truck is on the Dashboard.':'Form cleared')});
 $('#truckForm').addEventListener('submit',async e=>{
   e.preventDefault();if(S.locked){toast('This truck is saved and locked. Click New truck to enter the next one.');return}if(!canWrite())return;const m=formManifest();
-  if(!m.ref||!m.date)return;if(!(m.units>0)){toast('Enter the total units from the manifest.');return}
+  if(!m.ref||!m.date)return;if(!/^\d{6}$/.test(m.ref)){toast('Manifest # must be exactly 6 digits, like 000013.');$('#tRef').focus();return}if(!(m.units>0)){toast('Enter the total units from the manifest.');return}
   const refKey=x=>String(x||'').trim().toLowerCase(),cur=S.editId&&manifests().find(x=>x.id===S.editId);let asNew=false;
   if(cur&&refKey(cur.ref)!==refKey(m.ref)){S.editId=null;asNew=true}
   const dup=manifests().find(x=>x.id!==S.editId&&refKey(x.ref)===refKey(m.ref));
