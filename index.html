@@ -40,8 +40,9 @@
           <div class="row">
             <label class="f">Truck arrives<input id="tArr" type="time"></label>
             <label class="f">Deadline (night crew done)<input id="tDl" type="time"></label>
+            <label class="f">Truck completed<input id="tDone" type="time"></label>
           </div>
-          <p class="sub" style="margin:0">Only time worked after the truck arrives counts toward UPH.</p>
+          <p class="sub" style="margin:0">Only time worked between truck arrival and truck completed counts toward UPH.</p>
         </div>
         <div class="panel">
           <div><h2>Labor by step</h2><p class="sub">Pick each person from your crew for every step they worked, with the time they spent on that step. If someone moved between steps, use Continue in… to add them to the next step.</p></div>
@@ -142,7 +143,7 @@
 
       <h3>2. Enter a received truck</h3>
       <ol>
-        <li>Open <a href="#entry">Enter truck</a> and fill in <b>Manifest #</b>, <b>Date received</b> and <b>Total units</b> from the manifest, plus <b>Truck arrives</b> and <b>Deadline</b> (when the night crew is done). Time anyone worked before the truck arrived is left out of UPH, and the analysis shows whether the truck finished by the deadline.</li>
+        <li>Open <a href="#entry">Enter truck</a> and fill in <b>Manifest #</b>, <b>Date received</b> and <b>Total units</b> from the manifest, plus <b>Truck arrives</b>, <b>Deadline</b> (when the night crew is done) and <b>Truck completed</b>. Time worked before the truck arrived or after it was completed is left out of UPH, and the analysis shows whether the truck finished by the deadline.</li>
         <li>Under <b>Labor by step</b>, add the time each person spent on each step:
           <ul>
             <li><b>Add person:</b> pick a name, then enter the start and end time. Full-time or part-time fills in from the Crew tab.</li>

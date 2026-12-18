@@ -27,10 +27,14 @@ const LUNCH={ftOver:300,ft:40,ptOver:120,pt:0};
 const tmin=s=>{const[h,mm]=String(s).split(':').map(Number);return h*60+mm};
 const hhmm=x=>{x=((x%1440)+1440)%1440;return pad(Math.floor(x/60))+':'+pad(x%60)};
 const relTo=(a,s)=>((s-a+720)%1440+1440)%1440-720;
-function clipLabor(rows,arr){if(!arr)return rows;const a=tmin(arr);return rows.flatMap(r=>{if(!r.start||!r.end)return[r];const min=minsBetween(r.start,r.end),rel=relTo(a,tmin(r.start));if(rel>=0)return[r];const c=rel+min;if(c<=0)return[];return[{...r,start:hhmm(a),minutes:c}]})}
-const eff=m=>m&&m.arrival?{...m,labor:clipLabor(m.labor||[],m.arrival)}:m;
+function clipLabor(rows,arr,done){if(!arr&&!done)return rows;const ref=tmin(arr||done),lo=arr?0:-Infinity,hi=done?(arr?minsBetween(arr,done):0):Infinity;
+  return rows.flatMap(r=>{if(!r.start||!r.end)return[r];const min=minsBetween(r.start,r.end),s=relTo(ref,tmin(r.start)),e=s+min,cs=Math.max(s,lo),ce=Math.min(e,hi);
+    if(ce<=cs)return[];if(cs===s&&ce===e)return[r];return[{...r,start:hhmm(ref+cs),end:hhmm(ref+ce),minutes:ce-cs}]})}
+const eff=m=>m&&(m.arrival||m.completed)?{...m,labor:clipLabor(m.labor||[],m.arrival,m.completed)}:m;
 const uphRows=rows=>rows.filter(r=>r.start&&r.end&&SBY[r.stage]&&!SBY[r.stage].noUph);
-const preArrival=m=>m&&m.arrival?(uphRows(m.labor||[]).reduce((s,r)=>s+minsBetween(r.start,r.end),0)-uphRows(eff(m).labor).reduce((s,r)=>s+minsBetween(r.start,r.end),0))/60:0;
+const sumMin=rows=>uphRows(rows).reduce((s,r)=>s+minsBetween(r.start,r.end),0);
+const preArrival=m=>m&&m.arrival?(sumMin(m.labor||[])-sumMin(clipLabor(m.labor||[],m.arrival,'')))/60:0;
+const postDone=m=>m&&m.completed?(sumMin(clipLabor(m.labor||[],m.arrival,''))-sumMin(eff(m).labor))/60:0;
 const ftOf=r=>Math.max(0,Number(r.ft!=null&&r.ft!==''?r.ft:(r.pt!=null&&r.pt!==''?0:r.employees))||0),ptOf=r=>Math.max(0,Number(r.pt)||0);
 const nm=r=>String(r.name||'').trim(),normName=n=>String(n||'').trim().toLowerCase();
 function rowCalc(r){const min=minsBetween(r.start,r.end),heads=nm(r)?1:ftOf(r)+ptOf(r);return{min,hrs:heads*min/60}}
@@ -172,10 +176,10 @@ $('#laborRows').addEventListener('click',e=>{const b=e.target.closest('button');
     addRows(k,names.map(n=>({name:n,type:rosterType(n)||'ft',start:st,end:en})));S.groupOpen=null;renderLabor();toast(`Added ${names.length} ${names.length>1?'people':'person'} to ${SBY[k].name}`);return}
   if(b.dataset.add){S.labor[b.dataset.add].push(blankRow());renderLabor();const n=S.labor[b.dataset.add].length-1;$(`#lr-${b.dataset.add}-${n}-name`).focus()}
   if(b.dataset.rm){const[k,i]=b.dataset.rm.split('|');S.labor[k].splice(+i,1);renderLabor()}});
-['tUnits','tArr','tDl'].forEach(id=>$('#'+id).addEventListener('input',updateResult));
+['tUnits','tArr','tDl','tDone'].forEach(id=>$('#'+id).addEventListener('input',updateResult));
 function formManifest(){const n=id=>Math.max(0,Math.round(Number($(id).value)||0));
   const labor=formRows().filter(r=>nm(r)&&r.start&&r.end).map(r=>({stage:r.stage,name:nm(r),type:r.type==='pt'?'pt':'ft',start:r.start,end:r.end,minutes:minsBetween(r.start,r.end)}));
-  return{ref:$('#tRef').value.trim(),date:$('#tDate').value,units:n('#tUnits'),arrival:$('#tArr').value,deadline:$('#tDl').value,labor}}
+  return{ref:$('#tRef').value.trim(),date:$('#tDate').value,units:n('#tUnits'),arrival:$('#tArr').value,deadline:$('#tDl').value,completed:$('#tDone').value,labor}}
 function updateResult(){
   const m=formManifest(),st=stats(m),ps=people(m);
   STEPS.forEach(s=>{S.labor[s.key].forEach((r,i)=>{const el=$(`#lh-${s.key}-${i}`);if(el){const c=rowCalc(r);el.hidden=!(c.hrs>0);const v=$(`#lhv-${s.key}-${i}`);if(v)v.textContent=c.hrs>0?`= ${hrs1(c.hrs)} hrs`:'';const ct=$(`#ct-${s.key}-${i}`);if(ct)ct.hidden=!nm(r)}});const sh=$('#sh-'+s.key);if(sh)sh.textContent=st.raw[s.key]>0?`${hrs1(st.raw[s.key])} hrs before lunches`:''});
@@ -184,7 +188,7 @@ function updateResult(){
   $('#peopleTable').innerHTML=peopleTable(ps);
   const u=st.uph;$('#rUph').textContent=uphFmt(u);$('#rUph').className='uph-big'+(u==null?'':good(u)?' uph-good':' uph-bad');
   $('#rUphNote').textContent=u==null?'Enter total units and at least one person.':(good(u)?`At or above the goal of ${uphFmt(S.goal)}`:`Below the goal of ${uphFmt(S.goal)}`)+` · Efficiency ${effPct(u)} of standard`;
-  {const pre=preArrival(m);$('#rCalc').innerHTML=st.total>0?`${num(m.units)} units ÷ <b>${hrs1(st.total)} downstocking labor hrs</b> = <b>${uphFmt(u)} UPH</b>${st.ded>0?`<br>${hrs1(st.ded)} hrs of unpaid lunches taken out`:''}${pre>0?`<br>${hrs1(pre)} hrs before the truck arrived (${clock(tmin(m.arrival))}) not counted`:''}`:''}
+  {const pre=preArrival(m),post=postDone(m);$('#rCalc').innerHTML=st.total>0?`${num(m.units)} units ÷ <b>${hrs1(st.total)} downstocking labor hrs</b> = <b>${uphFmt(u)} UPH</b>${st.ded>0?`<br>${hrs1(st.ded)} hrs of unpaid lunches taken out`:''}${pre>0?`<br>${hrs1(pre)} hrs before the truck arrived (${clock(tmin(m.arrival))}) not counted`:''}${post>0?`<br>${hrs1(post)} hrs after the truck was completed (${clock(tmin(m.completed))}) not counted`:''}`:''}
   $('#rSteps').innerHTML=st.all>0?stepTable(STEPS.map(s=>({s,h:st.by[s.key],tot:m})),st.total,`<tr><td><b>Downstocking labor (UPH)</b></td><td class="n"><b>${hrs1(st.total)}</b></td><td class="n">100%</td><td class="vol"><b>${uphFmt(st.uph)} UPH</b></td></tr>`):'';
   renderAnalysis(m,st);
   {const cb=$('#clearForm');if(cb)cb.textContent=S.locked?'New truck':'Clear';const sb=$('#saveBtn');if(sb)sb.textContent=S.locked?'Saved':'Save truck';
@@ -216,8 +220,11 @@ function renderAnalysis(m,st){
     if(sf.gap>=30)pts.push(`<li><b>Gap:</b> nobody was on the truck for ${fmtDur(sf.gap*6e4)} from ${clock(sf.gapAt)}. Using that time could spread the work and shrink the peak.</li>`);
     if(sf.tail>0&&sf.tail<=Math.max(2,Math.floor(sf.peak/3))&&span>3)pts.push(`<li><b>Slow finish:</b> only ${sf.tail} ${sf.tail>1?'people':'person'} in the last hour. Planning the hardest items earlier, or finishing with a slightly bigger crew, can shorten the tail.</li>`)}
   if(m.arrival&&preArrival(m)>0)pts.push(`<li><b>Before arrival:</b> ${hrs1(preArrival(m))} hrs worked before the truck arrived at ${clock(tmin(m.arrival))} are not counted in UPH.</li>`);
+  if(m.completed&&postDone(m)>0)pts.push(`<li><b>After completion:</b> ${hrs1(postDone(m))} hrs worked after the truck was completed at ${clock(tmin(m.completed))} are not counted in UPH.</li>`);
   if(m.arrival&&m.deadline){const a=tmin(m.arrival),win=minsBetween(m.arrival,m.deadline),rows=uphRows(eff(m).labor);
-    if(rows.length){const last=Math.max(...rows.map(r=>relTo(a,tmin(r.start))+minsBetween(r.start,r.end))),over=last-win;
+    if(m.completed){const fin=minsBetween(m.arrival,m.completed),over=fin-win;
+      pts.push(`<li><b>Deadline:</b> truck arrived ${clock(a)}, deadline ${clock(a+win)}. The truck was completed at ${clock(a+fin)}, ${over>0?`<b>${fmtDur(over*6e4)} past the deadline</b>`:over<0?`${fmtDur(-over*6e4)} before the deadline`:'right at the deadline'}.</li>`)}
+    else if(rows.length){const last=Math.max(...rows.map(r=>relTo(a,tmin(r.start))+minsBetween(r.start,r.end))),over=last-win;
       pts.push(`<li><b>Deadline:</b> truck arrived ${clock(a)}, deadline ${clock(a+win)}. The last labor on the truck ended at ${clock(a+last)}, ${over>0?`<b>${fmtDur(over*6e4)} past the deadline</b>`:over<0?`${fmtDur(-over*6e4)} before the deadline`:'right at the deadline'}.</li>`)}
     const hasL=win>LUNCH.ftOver,net=(hasL?win-LUNCH.ft:win)/60,heads=Math.ceil(need/net-1e-9),used=people(m).filter(p=>p.steps.some(k=>!SBY[k].noUph)).length;
     pts.push(`<li><b>Crew for the window:</b> at ${uphFmt(g)} UPH, ${num(m.units)} units needed about <b>${heads} ${heads>1?'people':'person'}</b> working the full ${hrs1(win/60)} hr window. This truck used ${used}.</li>`)}
@@ -225,10 +232,10 @@ function renderAnalysis(m,st){
   box.hidden=false;
   box.innerHTML=`<div class="ahead"><h3>Truck analysis</h3><span class="sub">${esc(m.ref||'This truck')}${m.date?' · '+fmtDate(m.date):''}</span></div><ul>${pts.join('')}</ul>`;
 }
-function resetForm(){S.locked=false;S.analyze=false;S.editId=null;S.labor=blankLabor();['#tRef','#tUnits','#tArr','#tDl'].forEach(i=>$(i).value='');$('#tDate').value=ymd(Date.now());
+function resetForm(){S.locked=false;S.analyze=false;S.editId=null;S.labor=blankLabor();['#tRef','#tUnits','#tArr','#tDl','#tDone'].forEach(i=>$(i).value='');$('#tDate').value=ymd(Date.now());
   $('#formTitle').textContent='Enter a received truck';$('#saveBtn').textContent='Save truck';renderLabor()}
 function loadForm(m){S.analyze=true;S.editId=S.sample?null:m.id;$('#tRef').value=m.ref||'';$('#tDate').value=m.date||'';
-  [['#tUnits','units'],['#tArr','arrival'],['#tDl','deadline']].forEach(([i,k])=>$(i).value=m[k]||'');
+  [['#tUnits','units'],['#tArr','arrival'],['#tDl','deadline'],['#tDone','completed']].forEach(([i,k])=>$(i).value=m[k]||'');
   S.labor=Object.fromEntries(STEPS.map(s=>{const rows=[];(m.labor||[]).filter(r=>r.stage===s.key).forEach(r=>{
     if(nm(r))rows.push({name:nm(r),type:r.type==='pt'?'pt':'ft',start:r.start,end:r.end});
     else{const f=ftOf(r),q=ptOf(r);for(let i=0;i<f+q;i++)rows.push({name:'',type:i<f?'ft':'pt',start:r.start,end:r.end})}});
